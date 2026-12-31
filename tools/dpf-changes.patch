@@ -1,0 +1,192 @@
+diff --git a/dgl/src/NanoVG.cpp b/dgl/src/NanoVG.cpp
+index 56546d7..06e2812 100644
+--- a/dgl/src/NanoVG.cpp
++++ b/dgl/src/NanoVG.cpp
+@@ -1161,7 +1161,10 @@ NanoBaseWidget<TopLevelWidget>::NanoBaseWidget(Window& windowToMapTo, int flags)
+ template <>
+ inline void NanoBaseWidget<TopLevelWidget>::onDisplay()
+ {
+-    NanoVG::beginFrame(TopLevelWidget::getWidth(), TopLevelWidget::getHeight());
++    { // sharp text when the window is scaled up: tell NanoVG how many real pixels a unit covers
++        const float ww = (float)TopLevelWidget::getWindow().getWidth(), uw = (float)TopLevelWidget::getWidth();
++        NanoVG::beginFrame(TopLevelWidget::getWidth(), TopLevelWidget::getHeight(), uw > 0.f && ww > uw ? ww / uw : 1.f);
++    }
+     onNanoDisplay();
+     displayChildren();
+     NanoVG::endFrame();
+diff --git a/dgl/src/pugl.cpp b/dgl/src/pugl.cpp
+index f618e07..26ad146 100644
+--- a/dgl/src/pugl.cpp
++++ b/dgl/src/pugl.cpp
+@@ -578,11 +578,16 @@ void puglWin32ShowCentered(PuglView* const view)
+         std::memset(&mInfo, 0, sizeof(mInfo));
+         mInfo.cbSize = sizeof(mInfo);
+ 
+-        if (GetMonitorInfo(MonitorFromWindow(impl->hwnd, MONITOR_DEFAULTTOPRIMARY), &mInfo))
++        // the size of the window itself: at this point nothing is configured yet, so lastConfigure is still 0 x 0
++        if (GetMonitorInfo(MonitorFromWindow(impl->hwnd, MONITOR_DEFAULTTOPRIMARY), &mInfo) && GetWindowRect(impl->hwnd, &rectChild))
++        {
++            const LONG x = mInfo.rcWork.left + (mInfo.rcWork.right - mInfo.rcWork.left - (rectChild.right - rectChild.left)) / 2;
++            const LONG y = mInfo.rcWork.top + (mInfo.rcWork.bottom - mInfo.rcWork.top - (rectChild.bottom - rectChild.top)) / 2;
+             SetWindowPos(impl->hwnd, HWND_TOP,
+-                         mInfo.rcWork.left + (mInfo.rcWork.right - mInfo.rcWork.left - view->lastConfigure.width) / 2,
+-                         mInfo.rcWork.top + (mInfo.rcWork.bottom - mInfo.rcWork.top - view->lastConfigure.height) / 2,
++                         x < mInfo.rcWork.left ? mInfo.rcWork.left : x,
++                         y < mInfo.rcWork.top ? mInfo.rcWork.top : y,
+                          0, 0, SWP_SHOWWINDOW|SWP_NOSIZE);
++        }
+         else
+             ShowWindow(impl->hwnd, SW_NORMAL);
+     }
+diff --git a/distrho/src/DistrhoPluginVST3.cpp b/distrho/src/DistrhoPluginVST3.cpp
+index 7295c89..864a1c6 100644
+--- a/distrho/src/DistrhoPluginVST3.cpp
++++ b/distrho/src/DistrhoPluginVST3.cpp
+@@ -55,6 +55,10 @@
+ #include "travesty/host.h"
+ 
+ #include <map>
++#include <chrono>
++#include <atomic>
++#include <cstdio>
++#include <cstdlib>
+ #include <string>
+ #include <vector>
+ 
+@@ -707,8 +711,20 @@ public:
+         return ranges.getFixedAndNormalizedValue(plain);
+     }
+ 
++    // Complex patch: for a moment after an edit on the panel, the panel's value wins over what the host sends back
++    // (a host returned the value from before a quick click, undoing it).
++    std::atomic<int64_t> fPanelEditMs[1024] = {};
++    static int64_t _nowMs() { return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
++    void _notePanelEdit(const uint32_t index)
++    {
++        if (index < 1024) fPanelEditMs[index] = _nowMs();
++    }
++    bool _panelHolds(const uint32_t index) const { return index < 1024 && _nowMs() - fPanelEditMs[index] < 600; }
++
+     void _setNormalizedPluginParameterValue(const uint32_t index, const double normalized)
+     {
++        if (_panelHolds(index)) return;
++
+         const ParameterRanges& ranges(fPlugin.getParameterRanges(index));
+         const uint32_t hints = fPlugin.getParameterHints(index);
+         float value = ranges.getUnnormalizedValue(normalized);
+@@ -1032,6 +1048,17 @@ public:
+                         key.clear();
+                         value.clear();
+                         hasValue = false;
++                       #ifdef DISTRHO_PLUGIN_SONG_DEFAULT
++                        // a song from before a parameter existed doesn't mention it: that is not the same as a new one
++                        for (uint32_t j=0; j<fParameterCount; ++j)
++                        {
++                            float was;
++                            if (! DISTRHO_PLUGIN_SONG_DEFAULT(j, was))
++                                continue;
++                            fCachedParameterValues[kVst3InternalParameterBaseCount + j] = was;
++                            fPlugin.setParameterValue(j, was);
++                        }
++                       #endif
+                         continue;
+                     }
+                     if (key == "__dpf_parameters_end__")
+@@ -1599,10 +1626,20 @@ public:
+                 if (v3_cpp_obj(queue)->get_point(queue, 0, &offset, &normalized) != V3_OK)
+                     break;
+ 
++                const uint32_t index = rindex - kVst3InternalParameterCount;
++                const int32_t npoints = v3_cpp_obj(queue)->get_point_count(queue);
++
+                 if (offset != 0)
+                     continue;
+ 
+-                const uint32_t index = rindex - kVst3InternalParameterCount;
++                // Complex patch: an instant change can arrive as two points at frame 0 (old value, then new): use the last
++                for (int32_t j = 1; j < npoints; ++j)
++                {
++                    int32_t offset2; double normalized2;
++                    if (v3_cpp_obj(queue)->get_point(queue, j, &offset2, &normalized2) != V3_OK || offset2 != 0)
++                        break;
++                    normalized = normalized2;
++                }
+                 _setNormalizedPluginParameterValue(index, normalized);
+             }
+         }
+@@ -2321,6 +2358,8 @@ public:
+             const uint32_t index = rindex - kVst3InternalParameterCount;
+             const double normalized = _getNormalizedParameterValue(index, value);
+ 
++            _notePanelEdit(index);
++
+             fCachedParameterValues[kVst3InternalParameterBaseCount + index] = value;
+ 
+             if (! fPlugin.isParameterOutputOrTrigger(index))
+@@ -2408,6 +2447,32 @@ public:
+ 
+         fPlugin.setState(key, value);
+ 
++       #if !DPF_VST3_USES_SEPARATE_CONTROLLER
++        // Complex patch: a state message may change many parameters at once (a whole preset).
++        // Sync the cached values and ask the host to re-read them all, instead of one edit per parameter.
++        {
++            bool changed = false;
++            for (uint32_t i=0; i<fParameterCount; ++i)
++            {
++                if (fPlugin.isParameterOutputOrTrigger(i))
++                    continue;
++                const float v = fPlugin.getParameterValue(i);
++                float& cached(fCachedParameterValues[kVst3InternalParameterBaseCount + i]);
++                if (d_isNotEqual(cached, v))
++                {
++                    cached = v;
++                    changed = true;
++                    _notePanelEdit(i); // a whole preset: hold every value it set, too
++                   #if DISTRHO_PLUGIN_HAS_UI
++                    fParameterValueChangesForUI[kVst3InternalParameterBaseCount + i] = true;
++                   #endif
++                }
++            }
++            if (changed && fComponentHandler != nullptr)
++                v3_cpp_obj(fComponentHandler)->restart_component(fComponentHandler, V3_RESTART_PARAM_VALUES_CHANGED);
++        }
++       #endif
++
+         // save this key as needed
+         if (fPlugin.wantStateKey(key))
+         {
+diff --git a/distrho/src/DistrhoUI.cpp b/distrho/src/DistrhoUI.cpp
+index 0241b59..d3a602c 100644
+--- a/distrho/src/DistrhoUI.cpp
++++ b/distrho/src/DistrhoUI.cpp
+@@ -99,6 +99,29 @@ static double getDesktopScaleFactor(const uintptr_t parentWindowHandle)
+    #if defined(DISTRHO_OS_WASM)
+     return emscripten_get_device_pixel_ratio();
+    #elif defined(DISTRHO_OS_WINDOWS)
++    // Prefer the DPI of the actual parent window (per-monitor / per-thread aware hosts).
++    // GetDpiForWindow reports 96 for windows the OS bitmap-stretches, so this never double-scales.
++    if (parentWindowHandle != 0)
++    {
++        if (const HMODULE User32 = GetModuleHandleA("user32.dll"))
++        {
++            typedef UINT(WINAPI* PFN_GetDpiForWindow)(HWND);
++           #if defined(__GNUC__) && (__GNUC__ >= 9)
++            #pragma GCC diagnostic push
++            #pragma GCC diagnostic ignored "-Wcast-function-type"
++           #endif
++            const PFN_GetDpiForWindow GetDpiForWindowFn = (PFN_GetDpiForWindow)GetProcAddress(User32, "GetDpiForWindow");
++           #if defined(__GNUC__) && (__GNUC__ >= 9)
++            #pragma GCC diagnostic pop
++           #endif
++            if (GetDpiForWindowFn != nullptr)
++            {
++                const UINT dpi = GetDpiForWindowFn((HWND)parentWindowHandle);
++                if (dpi >= 96)
++                    return static_cast<double>(dpi) / 96.0;
++            }
++        }
++    }
+     if (const HMODULE Shcore = LoadLibraryA("Shcore.dll"))
+     {
+         typedef HRESULT(WINAPI* PFN_GetProcessDpiAwareness)(HANDLE, DWORD*);

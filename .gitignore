@@ -1,0 +1,9 @@
+bin/
+bin-try/
+build/
+*.o
+*.d
+*.raw
+*.wav
+*.pkg
+Complex-setup.exe

@@ -1,0 +1,11 @@
+Complex, by Sonomika
+
+You may use Complex for anything, including music you sell. That music is yours: you owe us nothing and do not have to mention us.
+
+No warranty. Complex comes "as is", without warranty of any kind, express or implied. You use it at your own risk. As far as the law allows, Sonomika is not liable for any loss or damage that comes from using it or from not being able to use it, such as lost work, lost income, or damage to equipment or hearing. A synth can suddenly get loud: keep the volume down while you try things.
+
+Open source. The source code of Complex is under the Mozilla Public License 2.0: https://mozilla.org/MPL/2.0/ and you can get it at https://github.com/Sonomika/Complex. Nothing on this page takes away a right that licence gives you. It does not cover the names Complex and Sonomika.
+
+Complex also contains work by other people, under their own licences. All of these are in the file Notices.txt.
+
+Complex is independent. It is not made, endorsed or supported by any other maker of instruments. Names of other products belong to their owners.

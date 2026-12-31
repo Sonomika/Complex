@@ -1,0 +1,15 @@
+Complex for Mac (Intel and Apple Silicon, macOS 10.15 or newer)
+
+1. Double-click Complex-mac.pkg. It is not signed with a paid Apple account, so the Mac stops it the first time: close
+   that message.
+2. Open System Settings > Privacy & Security, scroll down, and press "Open Anyway" next to Complex-mac.pkg. Then
+   follow the installer. It installs the VST3, the CLAP and the app.
+3. Let your music program scan for plugins again.
+
+If your program still does not see Complex, open Terminal and paste these lines:
+
+   sudo xattr -cr /Library/Audio/Plug-Ins/VST3/Complex.vst3
+   sudo xattr -cr /Library/Audio/Plug-Ins/CLAP/Complex.clap
+   sudo xattr -cr /Applications/Complex.app
+
+To remove Complex, delete those three, and /Library/Application Support/Sonomika/Complex (its licences).

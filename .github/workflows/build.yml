@@ -1,0 +1,83 @@
+# Builds Complex for Windows, macOS and Linux: VST3, CLAP and the standalone.
+# It only runs when asked: Actions > Build > Run workflow. In a private repository Mac minutes cost about ten times as much.
+name: Build
+on:
+  workflow_dispatch:
+    inputs:
+      system:
+        description: For which system
+        type: choice
+        options: [all, mac, windows, linux]
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    if: inputs.system == 'all' || inputs.system == 'mac'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - run: ./tools/get-dpf.sh
+      - run: ./build.sh
+      - name: Pack
+        run: |
+          lipo -info bin/Complex.vst3/Contents/MacOS/Complex
+          ./tools/make-pkg.sh
+          cp tools/install-mac.txt "Read me first.txt"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Complex-mac
+          path: |
+            Complex-mac.pkg
+            Read me first.txt
+            bin/Licence.txt
+            bin/Notices.txt
+      - name: Check that the installer puts everything in place
+        run: |
+          sudo installer -pkg Complex-mac.pkg -target /
+          for f in /Library/Audio/Plug-Ins/VST3/Complex.vst3 /Library/Audio/Plug-Ins/CLAP/Complex.clap /Applications/Complex.app; do
+            codesign --verify --deep "$f" || exit 1
+            echo "ok $f"
+          done
+      - name: Check that it loads, plays and opens its window
+        run: |
+          curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pluginval.zip
+          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --timeout-ms 120000 --validate /Library/Audio/Plug-Ins/VST3/Complex.vst3
+
+  windows:
+    if: inputs.system == 'all' || inputs.system == 'windows'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update && sudo apt-get install -y g++-mingw-w64-x86-64-posix nsis
+      - run: ./tools/get-dpf.sh
+      - run: ./build.sh windows
+      - run: ./tools/make-setup.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Complex-windows
+          path: |
+            bin/
+            Complex-setup.exe
+
+  linux:
+    if: inputs.system == 'all' || inputs.system == 'linux'
+    runs-on: ubuntu-22.04 # an older one, so that the result also runs on systems that are not the newest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - run: >
+          sudo apt-get update && sudo apt-get install -y libasound2-dev libpulse-dev libx11-dev libxext-dev
+          libxrandr-dev libxcursor-dev libgl1-mesa-dev libdbus-1-dev
+      - run: ./tools/get-dpf.sh
+      - run: ./build.sh
+      - run: tar czf Complex-linux.tar.gz -C bin .
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Complex-linux
+          path: Complex-linux.tar.gz
