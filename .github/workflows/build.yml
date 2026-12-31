@@ -46,6 +46,20 @@ jobs:
             codesign --verify --deep "$f" || exit 1
             echo "ok $f"
           done
+      - name: Screenshot of the standalone, to see that the panel draws on a Mac
+        continue-on-error: true
+        run: |
+          open /Applications/Complex.app
+          sleep 20
+          screencapture -x shot.png
+          pkill -x Complex || true
+          sips -s format jpeg -s formatOptions 70 -Z 1600 shot.png --out shot.jpg >/dev/null
+          echo "SHOT-BEGIN"; base64 -i shot.jpg; echo "SHOT-END"
+      - uses: actions/upload-artifact@v6
+        continue-on-error: true
+        with:
+          name: Complex-mac-screenshot
+          path: shot.png
       - name: Check that it loads, plays and opens its window
         run: |
           curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
