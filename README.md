@@ -2,7 +2,7 @@
 
 ![The Complex panel in its Dark skin](docs/complex.png)
 
-A synth by Sonomika with a west coast core and modern features. Free and open code.
+A synth by Sonomika with a west coast core and modern features. Open code.
 
 **Download:** [Windows](https://github.com/Sonomika/Complex/releases/latest/download/Complex-setup.exe) ·
 [macOS](https://github.com/Sonomika/Complex/releases/latest/download/Complex-mac.pkg) ·
