@@ -9,6 +9,10 @@ on:
         type: choice
         options: [all, mac, windows, linux]
         default: all
+      release:
+        description: Also put the builds on the Complex release page, for the download links
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -81,3 +85,30 @@ jobs:
         with:
           name: Complex-linux
           path: Complex-linux.tar.gz
+
+  # Puts whatever was built on the release page, so the download links always get the newest builds:
+  # https://github.com/Sonomika/Complex/releases/latest/download/Complex-setup.exe (and Complex-mac.pkg, Complex-linux.tar.gz)
+  release:
+    if: ${{ !cancelled() && inputs.release }}
+    needs: [mac, windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v1.0.0-beta
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Put the builds on the release page
+        run: |
+          cd dist
+          files=$(ls Complex-setup.exe Complex-mac.pkg Complex-linux.tar.gz 2>/dev/null || true)
+          [ -n "$files" ] || { echo "nothing was built"; exit 1; }
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --title "Complex 1.0.0 (Beta)" --target "$GITHUB_SHA" --latest \
+              --notes "Complex (Beta). Windows: Complex-setup.exe. macOS: Complex-mac.pkg. Linux: Complex-linux.tar.gz. Each has the VST3, the CLAP and the standalone."
+          gh release upload "$TAG" $files --clobber
