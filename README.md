@@ -1,7 +1,27 @@
-# Complex
+# Complex (Beta)
 
-A west coast style complex oscillator synth by Sonomika: VST3, CLAP and a standalone, for Windows, macOS and Linux. Built
-with DPF (DISTRHO Plugin Framework).
+![The Complex panel in its Dark skin](docs/complex.png)
+
+A synth by Sonomika with a west coast core and modern features. Free and open code.
+
+**Download:** [Windows](https://github.com/Sonomika/Complex/releases/latest/download/Complex-setup.exe) ·
+[macOS](https://github.com/Sonomika/Complex/releases/latest/download/Complex-mac.pkg) ·
+[Linux](https://github.com/Sonomika/Complex/releases/latest/download/Complex-linux.tar.gz). Each has the standalone app
+plus VST3 and CLAP plugins.
+
+- **Complex oscillator:** two oscillators with wavefolding, FM and AM
+- **Low pass gate:** LPG, combo and VCA modes for plucked, woody tones
+- **11 filters:** west coast, both coast, ladder, acid, scream, smooth, band pass, high pass, vowel, comb and notch
+- **6 drives:** soft clip, hard clip, foldback, corrode, tape and circuit bent
+- **Analog voices:** up to 8 voices, each with its own drift, character and round robin variations
+- **Cycle and Steps:** a function generator and a step sequencer
+- **Chaos:** Lorenz, Rössler and logistic map modulators
+- **Mod matrix:** velocity, key, pressure, the wheel or any modulator, sent anywhere
+- **56 effects:** delay, reverb, granular, distortion, modulation, pitch, motion and filters
+- **Morph and breed:** slide between two presets, or breed new ones from two or three
+- Over 300 presets, and two skins: Dark and Light
+
+Built with DPF (DISTRHO Plugin Framework).
 
 ## Where things are
 
