@@ -49,10 +49,14 @@ jobs:
       - name: Screenshot of the standalone, to see that the panel draws on a Mac
         continue-on-error: true
         run: |
-          open /Applications/Complex.app
-          sleep 20
+          system_profiler SPDisplaysDataType | grep -iE "resolution|metal|chipset" || true
+          /Applications/Complex.app/Contents/MacOS/Complex > app.log 2>&1 &
+          sleep 25
+          osascript -e 'tell application "System Events" to set frontmost of (first process whose name is "Complex") to true' || true
+          sleep 5
           screencapture -x shot.png
           pkill -x Complex || true
+          echo "--- what the app printed"; cat app.log
           sips -s format jpeg -s formatOptions 70 -Z 1600 shot.png --out shot.jpg >/dev/null
           echo "SHOT-BEGIN"; base64 -i shot.jpg; echo "SHOT-END"
       - uses: actions/upload-artifact@v6
