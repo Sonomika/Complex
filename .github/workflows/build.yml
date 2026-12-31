@@ -115,7 +115,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      TAG: v1.0.0-beta
+      TAG: v1.0.0
     steps:
       - uses: actions/download-artifact@v5
         with:
@@ -127,6 +127,6 @@ jobs:
           files=$(ls Complex-setup.exe Complex-mac.pkg Complex-linux.tar.gz 2>/dev/null || true)
           [ -n "$files" ] || { echo "nothing was built"; exit 1; }
           gh release view "$TAG" >/dev/null 2>&1 ||
-            gh release create "$TAG" --title "Complex 1.0.0 (Beta)" --target "$GITHUB_SHA" --latest \
-              --notes "Complex (Beta). Windows: Complex-setup.exe. macOS: Complex-mac.pkg. Linux: Complex-linux.tar.gz. Each has the VST3, the CLAP and the standalone."
+            gh release create "$TAG" --title "Complex 1.0.0" --target "$GITHUB_SHA" --latest \
+              --notes "Complex. Windows: Complex-setup.exe. macOS: Complex-mac.pkg. Linux: Complex-linux.tar.gz. Each has the VST3, the CLAP and the standalone."
           gh release upload "$TAG" $files --clobber

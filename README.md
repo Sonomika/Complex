@@ -1,4 +1,4 @@
-# Complex (Beta)
+# Complex
 
 ![The Complex panel in its Dark skin](docs/complex.png)
 
