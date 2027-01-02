@@ -47,16 +47,14 @@ void ComplexUI::setSkin(int s)
     repaint();
 }
 
-void ComplexUI::drawWireLogo(float cx, float top, float h)
+void ComplexUI::drawWireLogo(float left, float top, float h)
 {
     // the proportions of Futura capitals drawn as one even line: widths of C O M P L E X at a height of 52
     static const float wide[7] = {43, 52, 62, 29, 25, 29, 43};
-    static const float gap[7] = {11, 13, 15, 13, 12, 11, 0};
-    const float k = h / 52.f, thick = 5.6f, e = thick * 0.5f; // e: keeps the line inside the height
-    float total = 0;
-    for (int i = 0; i < 7; ++i) total += wide[i] + gap[i];
+    static const float gap[7] = {12, 14, 16, 14, 13, 12, 0};
+    const float k = h / 52.f, thick = 7.4f, e = thick * 0.5f; // e: keeps the line inside the height
     save();
-    translate(cx - total * k * 0.5f, top);
+    translate(left, top);
     scale(k, k);
     lineCap(BUTT);
     lineJoin(MITER);

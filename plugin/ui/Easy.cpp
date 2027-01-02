@@ -40,8 +40,8 @@ constexpr float kStepMid = 55;                // its slider
 // the one screen, and the picture in it
 constexpr float kLcd[4] = {480, 80, 642, 152}, kPicX = 494, kPicY = 108, kPicW = 596,
                 kPicH = 120; // its top line is for words
-// the bar along the top: logo, presets, save to redo; the part that belongs to the presets
-constexpr float kTopH = 64, kTopMid = kTopH * 0.5f, kSetX = 480, kSetW = 711, kTopIcons = 1214, kTopStep = 54;
+// the bar along the top, between its lines at 4 and 62: name, presets, save to redo, three dials, the Sonomika logo
+constexpr float kTopH = 64, kTopMid = 33, kSetX = 480, kSetW = 563, kTopIcons = 1066, kTopStep = 54;
 
 // every control belongs to one of these; which are showing depends on the options that are open and the source chosen
 enum Page {
@@ -367,9 +367,9 @@ protected:
             add(Act, 0, x + w * 0.5f, y + 18, w * 0.5f, id, s);
         };
 
-        dial(pVAnalog, 1569, kTopMid, nullptr, 21);
-        dial(pTune, 1714, kTopMid, nullptr, 21);
-        dial(pVolume, 1859, kTopMid, nullptr, 21);
+        dial(pVAnalog, 1421, kTopMid, nullptr, 21);
+        dial(pTune, 1566, kTopMid, nullptr, 21);
+        dial(pVolume, 1711, kTopMid, nullptr, 21);
 
         pg = kMorphSounds; // each section shows its front or its options, never both
         add(FaderH, pMorph, 1174, 150, 700, 0, "morph");
@@ -3529,7 +3529,7 @@ protected:
     {
         save();
         scale(kS, kS);
-        drawWireLogo(73.6f, (kTopMid - 15) / kS, 30 / kS);
+        drawWireLogo(37.5f / kS, (kTopMid - 9.3f) / kS, 18.6f / kS);
         restore();
         box(kLcd[0], kLcd[1], kLcd[2], kLcd[3], Color(5, 5, 5), 3);
         snow(kLcd[0] + 1, kLcd[1] + 1, kLcd[2] - 2, kLcd[3] - 2);
@@ -3550,25 +3550,29 @@ protected:
         kNow = outside;
         icon(ICON(kLeft), 512, kTopMid, 34);
         icon(ICON(kRight), 562, kTopMid, 34);
-        icon(ICON(kDown), 1161, kTopMid, 28, kDim);
+        icon(ICON(kDown), 1013, kTopMid, 28, kDim);
         std::string name = sideB ? bName() : aName(), side;
         if (naming) {
             name = nameBuf + (blinkOn() ? "_" : " ");
-            side = "type a name, enter";
+            side = "enter";
         } else if (!message.empty())
             side = message;
-        side = cut(side, 290, 20);
-        const float room = side.empty() ? 511.f : 501 - wide(side, 20);
-        words(606, kTopMid - 1, cut(name, room, 26), 26, kYellow, ALIGN_LEFT);
-        words(1131, kTopMid - 1, side, 20, kInk, ALIGN_RIGHT);
+        const float all = 377; // for the name, and a message at its right; a long one takes the place of the name
+        if (!naming && !side.empty() && wide(name, 26) + 16 + wide(side, 20) > all)
+            words(606, kTopMid - 1, cut(side, all, 20), 20, kInk, ALIGN_LEFT);
+        else {
+            words(606, kTopMid - 1, cut(name, side.empty() ? all : all - 16 - wide(side, 20), 26), 26, kYellow,
+                  ALIGN_LEFT);
+            words(606 + all, kTopMid - 1, side, 20, kInk, ALIGN_RIGHT);
+        }
         if (++looked % 10 == 0) changed = isChanged();
         const Icon top[4] = {ICON(kSave), ICON(kReset), ICON(kUndo), ICON(kRedo)};
         for (int k = 0; k < 4; ++k)
             icon(top[k], kTopIcons + k * kTopStep, kTopMid, 32,
                  (k == 1 && !changed) || (k == 2 && past.empty()) || (k == 3 && future.empty()) ? kNow.faint : kInk);
         icon(ICON(kCog), kTopIcons + 4 * kTopStep, kTopMid, 30, setup || learning ? kGreen : kInk);
-        words(1535, kTopMid - 1, "analog", 20, kInk, ALIGN_RIGHT);
-        words(1680, kTopMid - 1, "tune", 20, kInk, ALIGN_RIGHT);
+        words(1387, kTopMid - 1, "analog", 20, kInk, ALIGN_RIGHT);
+        words(1532, kTopMid - 1, "tune", 20, kInk, ALIGN_RIGHT);
         // "output" turns red for a moment when the output clips
         const auto t = std::chrono::steady_clock::now();
         if (const cx::Engine* e = complexEngine(getPluginInstancePointer())) {
@@ -3582,7 +3586,7 @@ protected:
                 box(1100, kPicY + 16 + h * (1 - m), 6, h * m,
                     t - clipped < std::chrono::seconds(1) ? Color(236, 74, 52) : kDark.ink);
         }
-        words(1825, kTopMid - 1, "output", 20, t - clipped < std::chrono::seconds(1) ? Color(236, 74, 52) : kInk,
+        words(1677, kTopMid - 1, "output", 20, t - clipped < std::chrono::seconds(1) ? Color(236, 74, 52) : kInk,
               ALIGN_RIGHT);
     }
     void drawFrame()
@@ -3598,6 +3602,8 @@ protected:
         card(10, 62, 1910, kR); // how it plays, the screen, the morph
         rule(466, 62, 466, kR);
         rule(1136, 62, 1136, kR);
+        rule(1758, 21.5f, 1758, 44.5f);
+        wordmark(1883, kTopMid - 2.4f, 107, !day() ? Color(255, 255, 255) : kInk); // its small letters on the middle
         card(10, kR, 1910, kM);
         for (float x : {620.f, 800.f, 980.f, 1454.f}) rule(x, kR, x, kM);
         rule(10, 497, 1454, 497);
@@ -3910,7 +3916,6 @@ protected:
         save();
         scale(1 / kS, 1 / kS);
         drawFrame();
-        if (shown(kFx)) wordmark(1882, 1172, 150, !day() ? Color(255, 255, 255) : kInk); // free only on that page
         drawTop();
         {
             const Blend mix(*this);

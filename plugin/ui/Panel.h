@@ -160,7 +160,7 @@ protected:
     void loadSkin(); // the choice is kept on disk, so every Complex opens with it
     void setSkin(int s);
     static const char* skinName(int s);
-    void drawWireLogo(float cx, float top, float h);
+    void drawWireLogo(float left, float top, float h);
     void roundedRect(float x, float y, float w, float h, float r) // the panel is square
     {
         NanoVG::roundedRect(x, y, w, h, std::min(r, 1.f));
