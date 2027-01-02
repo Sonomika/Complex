@@ -608,8 +608,8 @@ protected:
         case kLfo: return tab == 1;
         case kSteps:
         case kStepsSw: return low && !opt[kSecMod];
-        case kStepsOne: return low && !opt[kSecMod] && !twoRows;
-        case kStepsTwo: return low && !opt[kSecMod] && twoRows;
+        case kStepsOne: return low && !opt[kSecMod] && !rows();
+        case kStepsTwo: return low && !opt[kSecMod] && rows();
         case kStepsLevel:
         case kStepsOpt: return low && opt[kSecMod];
         case kChaos: return tab == 3;
@@ -792,7 +792,8 @@ protected:
                               "Double-click to stop."};
         const Ctl* c = hit(x, y);
         if (c && c->t == Act && c->val == kRowsOn)
-            return {"levels", "Shows how hard each step plays under the steps, on the front."};
+            return {"levels", "Shows how hard each step plays under the steps, on the front. "
+                              "A sound that uses them always shows them."};
         if (c && c->t == Act && c->val == kPressOn)
             return {"pressure", "Pressing harder opens the envelope, instead of its shape."};
         if (c && c->t == Act && c->val == kLoopOn)
@@ -2694,19 +2695,27 @@ protected:
         remember();
         return r;
     }
+    bool levelsUsed() const // heard: the steps play notes that loud, or they are sent somewhere
+    {
+        if (vals[pStTrig] > 0.5f && (stepsOn() || vals[pXShape] > 0.5f)) return true;
+        for (uint32_t d = 0; d < kMatAll; ++d)
+            if (vals[matParam(kSrcLevels, d)] != 0.f) return true;
+        return false;
+    }
+    bool rows() const { return twoRows || levelsUsed(); } // the levels show on the front
     template <class Fn>
     void eachWord(Fn fn) const // every word that shows now, and whether it is in the row of the matrix
     {
         for (int k = 0; k < (matrixOpen ? kAbove : (int)(sizeof(kWords) / sizeof(kWords[0]))); ++k) {
             Word w = kWords[k];
-            if (w.src == (int)kSrcLevels && (!twoRows || opt[kSecMod])) continue; // only while they show
+            if (w.src == (int)kSrcLevels && (!rows() || opt[kSecMod])) continue; // only while they show
             if (w.src == (int)kSrcSteps && opt[kSecMod])
                 w = {w.x, 76, "LEVELS", (int)kSrcLevels}; // there it is them alone
             fn(w, false);
         }
         if (matrixOpen && !setup)
             for (const Word& w : kMatrixWords)
-                if (w.src != (int)kSrcLevels || twoRows) fn(w, true);
+                if (w.src != (int)kSrcLevels || rows()) fn(w, true);
     }
     int wordAt(float X, float Y) const // the source whose word, or grip, is there
     {
@@ -2766,8 +2775,12 @@ protected:
         else if (id == kPressOn)
             gateMode(kGatePressPos);
         else if (id == kRowsOn) {
-            twoRows = !twoRows;
-            keepRows();
+            if (levelsUsed())
+                flash("this sound uses its levels");
+            else {
+                twoRows = !twoRows;
+                keepRows();
+            }
         } else if (id == kFxTabA || id == kFxTabB)
             fxTab = id == kFxTabB;
         else if (id == kCopyA || id == kCopyB)
@@ -3521,7 +3534,7 @@ protected:
         box(at - 19, top - 11, 38, 22, kNow.thumb, 2);
         box(at - 13, top - 1.5f, 26, 3, here ? kGreen : kNow.thumbMark);
         restore();
-        if (!level || !twoRows || opt[kSecMod]) lamp(at - 6, y + h + (twoRows && !opt[kSecMod] ? 23 : 26), here);
+        if (!level || !rows() || opt[kSecMod]) lamp(at - 6, y + h + (rows() && !opt[kSecMod] ? 23 : 26), here);
     }
 
     // ------------------------------------------------------------ drawing: the panel
@@ -3785,7 +3798,7 @@ protected:
         case StepBar: bar(c, x, y, a); break;
         case Act:
             if (c.val == kLoopOn || c.val == kPressOn || c.val == kRowsOn)
-                toggle(x - a, y, c.val == kLoopOn ? looping() : c.val == kPressOn ? pressing() : twoRows, c.label);
+                toggle(x - a, y, c.val == kLoopOn ? looping() : c.val == kPressOn ? pressing() : rows(), c.label);
             else if (c.val >= kCopyA && c.val <= kPasteB) {
                 const bool paste = c.val == kPasteA || c.val == kPasteB, off = paste && clip().empty();
                 icon(paste ? ICON(kPaste) : ICON(kCopy), x, y, 26,

@@ -211,7 +211,7 @@ protected:
     int dropCurrent(const Ctl& c) const;
     const char* dropText(const Ctl& c, int v) const;
     void dropPick(const Ctl& c, int i);
-    bool twoRows = false; // the levels of the steps under them, on the front; yours, not the sound's
+    bool twoRows = false; // show the levels under the steps when the sound doesn't use them too; yours, not the sound's
     void keepRows();
     int lastStep = 1, lastDepth = 5, lastTimbre = 5, lastTwo = 1; // what each steps switch comes back to
     int& lastCount(uint32_t p)
