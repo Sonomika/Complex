@@ -27,7 +27,7 @@ int main()
     }
     check(same == p.size(), "each the same from its file");
     check(tagged == p.size(), "with its tags");
-    check(p[0].folder == kCategories[1] && p.back().folder == "West Coast", "kinds of sound first, then the packs");
+    check(p[0].folder == kCategories[1] && p.back().folder == "Wet", "kinds of sound first, then the packs");
     // the user deletes one, changes one, and has a pack in a folder of its own
     deleteFile(p[0].path);
     PackPreset mine = p[1];
